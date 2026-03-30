@@ -1,0 +1,212 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IHttpClientFactory HttpClientFactory
+
+<PageTitle>Wolverine / MassTransit Interop Dashboard</PageTitle>
+
+<h1>Wolverine / MassTransit Interop</h1>
+<p class="text-muted">Test the 4 interop use cases between Wolverine and MassTransit over Azure Service Bus.</p>
+
+<div class="row g-4 mt-2">
+    @* UC1: Wolverine publishes OrderPlaced event to topic -> MassTransit consumes *@
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                UC1: OrderPlaced <span class="badge bg-light text-primary">Wolverine -> Topic -> MassTransit</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Product Code</label>
+                    <input class="form-control form-control-sm" @bind="_uc1ProductCode" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" class="form-control form-control-sm" @bind="_uc1Quantity" />
+                </div>
+                <button class="btn btn-primary" @onclick="SendOrderPlaced" disabled="@_uc1Loading">
+                    @if (_uc1Loading) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Place Order
+                </button>
+                @if (_uc1Result is not null)
+                {
+                    <div class="alert @(_uc1Success ? "alert-success" : "alert-danger") mt-2 mb-0 py-1 small">@_uc1Result</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* UC2: Wolverine sends ProcessOrder command to queue -> MassTransit consumes *@
+    <div class="col-md-6">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white">
+                UC2: ProcessOrder <span class="badge bg-light text-info">Wolverine -> Queue -> MassTransit</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Order ID</label>
+                    <input class="form-control form-control-sm" @bind="_uc2OrderId" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Instructions</label>
+                    <input class="form-control form-control-sm" @bind="_uc2Instructions" />
+                </div>
+                <button class="btn btn-info text-white" @onclick="SendProcessOrder" disabled="@_uc2Loading">
+                    @if (_uc2Loading) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Process Order
+                </button>
+                @if (_uc2Result is not null)
+                {
+                    <div class="alert @(_uc2Success ? "alert-success" : "alert-danger") mt-2 mb-0 py-1 small">@_uc2Result</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* UC3: MassTransit publishes OrderShipped event to topic -> Wolverine consumes *@
+    <div class="col-md-6">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                UC3: OrderShipped <span class="badge bg-light text-success">MassTransit -> Topic -> Wolverine</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Order ID</label>
+                    <input class="form-control form-control-sm" @bind="_uc3OrderId" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Tracking Number</label>
+                    <input class="form-control form-control-sm" @bind="_uc3TrackingNumber" />
+                </div>
+                <button class="btn btn-success" @onclick="SendOrderShipped" disabled="@_uc3Loading">
+                    @if (_uc3Loading) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Ship Order
+                </button>
+                @if (_uc3Result is not null)
+                {
+                    <div class="alert @(_uc3Success ? "alert-success" : "alert-danger") mt-2 mb-0 py-1 small">@_uc3Result</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* UC4: MassTransit sends CancelOrder command to queue -> Wolverine consumes *@
+    <div class="col-md-6">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                UC4: CancelOrder <span class="badge bg-light text-warning">MassTransit -> Queue -> Wolverine</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <label class="form-label">Order ID</label>
+                    <input class="form-control form-control-sm" @bind="_uc4OrderId" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Reason</label>
+                    <input class="form-control form-control-sm" @bind="_uc4Reason" />
+                </div>
+                <button class="btn btn-warning" @onclick="SendCancelOrder" disabled="@_uc4Loading">
+                    @if (_uc4Loading) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                    Cancel Order
+                </button>
+                @if (_uc4Result is not null)
+                {
+                    <div class="alert @(_uc4Success ? "alert-success" : "alert-danger") mt-2 mb-0 py-1 small">@_uc4Result</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    // UC1
+    private string _uc1ProductCode = "WIDGET-42";
+    private int _uc1Quantity = 5;
+    private bool _uc1Loading;
+    private string? _uc1Result;
+    private bool _uc1Success;
+
+    // UC2
+    private string _uc2OrderId = Guid.NewGuid().ToString();
+    private string _uc2Instructions = "Rush delivery";
+    private bool _uc2Loading;
+    private string? _uc2Result;
+    private bool _uc2Success;
+
+    // UC3
+    private string _uc3OrderId = Guid.NewGuid().ToString();
+    private string _uc3TrackingNumber = "TRACK-" + Random.Shared.Next(1000, 9999);
+    private bool _uc3Loading;
+    private string? _uc3Result;
+    private bool _uc3Success;
+
+    // UC4
+    private string _uc4OrderId = Guid.NewGuid().ToString();
+    private string _uc4Reason = "Customer changed mind";
+    private bool _uc4Loading;
+    private string? _uc4Result;
+    private bool _uc4Success;
+
+    private async Task SendOrderPlaced()
+    {
+        _uc1Loading = true; _uc1Result = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("wolverine-host");
+            var response = await client.PostAsJsonAsync("/orders",
+                new { productCode = _uc1ProductCode, quantity = _uc1Quantity });
+            var body = await response.Content.ReadAsStringAsync();
+            _uc1Success = response.IsSuccessStatusCode;
+            _uc1Result = $"{(int)response.StatusCode} {response.StatusCode}: {body}";
+        }
+        catch (Exception ex) { _uc1Success = false; _uc1Result = ex.Message; }
+        finally { _uc1Loading = false; }
+    }
+
+    private async Task SendProcessOrder()
+    {
+        _uc2Loading = true; _uc2Result = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("wolverine-host");
+            var response = await client.PostAsJsonAsync($"/orders/{_uc2OrderId}/process",
+                new { instructions = _uc2Instructions });
+            var body = await response.Content.ReadAsStringAsync();
+            _uc2Success = response.IsSuccessStatusCode;
+            _uc2Result = $"{(int)response.StatusCode} {response.StatusCode}: {body}";
+        }
+        catch (Exception ex) { _uc2Success = false; _uc2Result = ex.Message; }
+        finally { _uc2Loading = false; }
+    }
+
+    private async Task SendOrderShipped()
+    {
+        _uc3Loading = true; _uc3Result = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("masstransit-host");
+            var response = await client.PostAsJsonAsync($"/shipments/{_uc3OrderId}/ship",
+                new { trackingNumber = _uc3TrackingNumber });
+            var body = await response.Content.ReadAsStringAsync();
+            _uc3Success = response.IsSuccessStatusCode;
+            _uc3Result = $"{(int)response.StatusCode} {response.StatusCode}: {body}";
+        }
+        catch (Exception ex) { _uc3Success = false; _uc3Result = ex.Message; }
+        finally { _uc3Loading = false; }
+    }
+
+    private async Task SendCancelOrder()
+    {
+        _uc4Loading = true; _uc4Result = null;
+        try
+        {
+            var client = HttpClientFactory.CreateClient("masstransit-host");
+            var response = await client.PostAsJsonAsync($"/orders/{_uc4OrderId}/cancel",
+                new { reason = _uc4Reason });
+            var body = await response.Content.ReadAsStringAsync();
+            _uc4Success = response.IsSuccessStatusCode;
+            _uc4Result = $"{(int)response.StatusCode} {response.StatusCode}: {body}";
+        }
+        catch (Exception ex) { _uc4Success = false; _uc4Result = ex.Message; }
+        finally { _uc4Loading = false; }
+    }
+}

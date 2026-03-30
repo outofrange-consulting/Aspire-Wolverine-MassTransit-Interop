@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="PocWolverine.AppHost/PocWolverine.AppHost.csproj" />
+  <Project Path="PocWolverine.Contracts/PocWolverine.Contracts.csproj" />
+  <Project Path="PocWolverine.MassTransitHost/PocWolverine.MassTransitHost.csproj" />
+  <Project Path="PocWolverine.ServiceDefaults/PocWolverine.ServiceDefaults.csproj" />
+  <Project Path="PocWolverine.WolverineHost/PocWolverine.WolverineHost.csproj" />
+  <Project Path="PocWolverine.Dashboard/PocWolverine.Dashboard.csproj" />
+</Solution>

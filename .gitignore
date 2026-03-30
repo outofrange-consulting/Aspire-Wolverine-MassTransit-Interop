@@ -1,0 +1,17 @@
+# IDE / tooling
+.idea/
+.claude/
+.github/
+.run/
+*.zip
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+
+# Aspire
+aspire.config.json
